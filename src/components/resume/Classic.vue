@@ -7,7 +7,7 @@ const experienceYears = "3+ years";
 const contact = [
   { icon: "i-lucide:mail", value: "rungsethyhk@gmail.com" },
   { icon: "i-simple-icons:github", value: "github.com/sethyrung" },
-  { icon: "i-lucide:globe", value: "sethyrung.com" },
+  { icon: "i-lucide:globe", value: "sethyrung.dev" },
   { icon: "i-lucide:map-pin", value: "Phnom Penh, Cambodia" },
 ];
 

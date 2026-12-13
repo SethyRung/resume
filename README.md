@@ -53,7 +53,7 @@ Use the Cloudflare dashboard to authorize the GitHub repository and configure th
 build's deployment token. CLI deployment uses your `cf auth login` session, or
 `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` in unattended environments.
 
-Production URL: <https://resume.sethyrung.com/>. The custom domain is declared in
+Production URL: <https://resume.sethyrung.dev/>. The custom domain is declared in
 `cloudflare.config.ts`, so deployments preserve its Cloudflare routing. The
 `workers.dev` URL remains available for verification.
 

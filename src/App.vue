@@ -157,8 +157,8 @@ const { handlePrint } = useVueToPrint({
           </div>
           <template #footer>
             <UButton
-              to="https://sethyrung.com"
-              label="sethyrung.com"
+              to="https://sethyrung.dev"
+              label="sethyrung.dev"
               trailing-icon="i-lucide-arrow-up-right"
               color="neutral"
               variant="link"

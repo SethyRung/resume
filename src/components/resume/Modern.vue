@@ -2,7 +2,7 @@
 const [DefineResumeSection, ReuseResumeSection] = createReusableTemplate<{ heading: string }>();
 
 const contacts = [
-  { icon: "i-lucide:globe", url: "sethyrung.com" },
+  { icon: "i-lucide:globe", url: "sethyrung.dev" },
   { icon: "i-simple-icons:github", url: "github.com/sethyrung" },
   { icon: "i-lucide:mail", url: "rungsethyhk@gmail.com" },
 ];
