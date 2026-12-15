@@ -26,14 +26,14 @@ bun install         # install deps
 bun dev             # vite dev server
 bun run build       # typecheck + build in PARALLEL via run-p (NOT sequential)
 bun run preview     # serve dist/
-bun run typecheck   # vue-tsc --build
+bun run typecheck   # generate declarations, then run vue-tsc --build
 bun lint            # oxlint
 bun lint:fix        # oxlint --fix
 bun fmt             # oxfmt (write)
 bun fmt:check       # oxfmt --check
 ```
 
-`bun run build` runs `typecheck` and `build-only` concurrently. Both must pass; they do not depend on each other.
+`bun run build` generates declarations first, then runs `typecheck-only` and `build-only` concurrently. Both must pass.
 
 ## Repo layout
 

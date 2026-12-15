@@ -16,7 +16,17 @@ const templates = [
 ] as const;
 
 const templateItems = [...templates];
-const selectedId = ref<(typeof templates)[number]["value"]>(templates[0].value);
+const selectedId = useLocalStorage<(typeof templates)[number]["value"]>(
+  "resume-studio:template",
+  templates[0].value,
+  {
+    serializer: {
+      read: (value) =>
+        templates.find((template) => template.value === value)?.value ?? templates[0].value,
+      write: (value) => value,
+    },
+  },
+);
 const activeTemplate = computed(
   () => templates.find((template) => template.value === selectedId.value) ?? templates[0],
 );
