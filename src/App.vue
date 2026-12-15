@@ -204,7 +204,7 @@ const { handlePrint } = useVueToPrint({
           </div>
         </div>
 
-        <div v-if="desktop" class="px-5 pb-4 xl:px-6">
+        <div v-if="desktop" class="px-5 pb-4 text-center xl:px-6">
           <UButton
             to="https://sethyrung.dev"
             label="sethyrung.dev"
