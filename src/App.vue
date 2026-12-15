@@ -4,224 +4,174 @@ import { useVueToPrint } from "vue-to-print";
 const sheetRef = useTemplateRef<HTMLElement>("sheet");
 const workspaceRef = useTemplateRef<HTMLElement>("workspace");
 const { width } = useElementSize(workspaceRef);
-const previewScale = computed(() => Math.min(1, Math.max(0.1, (width.value - 32) / 794)));
+const previewScale = computed(() => Math.min(1, Math.max(0.1, width.value / 794)));
 
 const templates = [
-  {
-    id: "modern",
-    name: "Modern",
-    description: "Bold & contemporary",
-    component: resolveComponent("Modern"),
-  },
-  {
-    id: "classic",
-    name: "Classic",
-    description: "Editorial & professional",
-    component: resolveComponent("Classic"),
-  },
+  { value: "modern", label: "Modern", component: resolveComponent("Modern") },
+  { value: "classic", label: "Classic", component: resolveComponent("Classic") },
 ] as const;
 
-type TemplateId = (typeof templates)[number]["id"];
-const selectedId = ref<TemplateId>(templates[0].id);
-const sidebarOpen = ref(false);
-const templateItems = templates.map((template) => ({
-  ...template,
-  value: template.id,
-  label: template.name,
-}));
+const templateItems = [...templates];
+const selectedId = ref<(typeof templates)[number]["value"]>(templates[0].value);
 const activeTemplate = computed(
-  () => templates.find((template) => template.id === selectedId.value) ?? templates[0],
+  () => templates.find((template) => template.value === selectedId.value) ?? templates[0],
 );
+
+const [DefineTemplatePicker, ReuseTemplatePicker] = createReusableTemplate();
+const desktop = useMediaQuery("(min-width: 64rem)");
+const drawerOpen = ref(false);
+watch(desktop, () => {
+  drawerOpen.value = false;
+});
+
+function focusDrawerClose(event: Event) {
+  const drawer = event.target as HTMLElement;
+  drawer.querySelector<HTMLButtonElement>('[data-slot="close"]')?.focus({ preventScroll: true });
+}
+
+function wrapDrawerTab(event: KeyboardEvent) {
+  if (event.key !== "Tab" || event.altKey || event.ctrlKey || event.metaKey) return;
+
+  const drawer = event.currentTarget as HTMLElement;
+  const close = drawer.querySelector<HTMLButtonElement>('[data-slot="close"]');
+  const radio = drawer.querySelector<HTMLButtonElement>('[role="radio"][tabindex="0"]');
+  const [from, to] = event.shiftKey ? [close, radio] : [radio, close];
+  // Reka's tabbable scan also counts links inside the inert thumbnails.
+  if (event.target === from && to) {
+    event.preventDefault();
+    to.focus();
+  }
+}
+
+const drawerContent = { onOpenAutoFocus: focusDrawerClose, onKeydown: wrapDrawerTab };
 
 const { handlePrint } = useVueToPrint({
   content: sheetRef as any,
   removeAfterPrint: true,
-  documentTitle: computed(() => `Sethy Rung — ${activeTemplate.value.name} Resume`),
+  documentTitle: computed(() => `Sethy Rung — ${activeTemplate.value.label} Resume`),
 });
 </script>
 
 <template>
   <UApp>
-    <UDashboardGroup
-      unit="px"
-      storage-key="resume-studio"
-      :persistent="false"
-      class="flex-col [--ui-header-height:72px] max-lg:[--ui-header-height:68px] print:static print:block print:overflow-visible"
-    >
-      <UDashboardNavbar
-        as="header"
-        class="bg-default print:hidden"
-        :ui="{ root: 'px-4 sm:px-8', left: 'gap-3' }"
+    <DefineTemplatePicker>
+      <URadioGroup
+        v-model="selectedId"
+        :items="templateItems"
+        variant="card"
+        indicator="hidden"
+        aria-label="Choose a resume template"
+        :ui="{
+          fieldset: 'grid grid-cols-2 gap-3',
+          item: 'min-w-0 p-2 has-data-[state=checked]:border-primary has-data-[state=checked]:bg-primary-soft',
+          wrapper: 'items-stretch gap-0 text-left',
+          label: 'w-full cursor-pointer',
+        }"
       >
-        <template #left>
-          <a
-            href="#main"
-            class="flex items-center gap-3 text-xl font-[750] tracking-[-0.7px] max-lg:gap-2 max-lg:text-[17px]"
-            aria-label="Resume Studio, skip to preview"
+        <template #label="{ item, modelValue }">
+          <span
+            class="flex aspect-[4/5] items-center justify-center overflow-hidden rounded-md bg-elevated"
+            aria-hidden="true"
+            inert
           >
             <span
-              class="grid size-8.5 place-items-center rounded-[7px] bg-inverted text-inverted max-lg:size-7"
+              class="block aspect-[210/297] w-[210mm] shrink-0 zoom-[0.105] overflow-hidden shadow-thumbnail min-[360px]:zoom-[0.135] min-[1500px]:zoom-[0.17] sm:zoom-[0.16] lg:zoom-[0.13] xl:zoom-[0.155]"
             >
-              <UIcon name="i-lucide-layers" class="size-5" />
+              <component :is="item.component" />
             </span>
-            <span class="max-lg:hidden">
-              Resume<span class="font-normal"> Studio</span><span class="text-primary">.</span>
-            </span>
-          </a>
-        </template>
-        <template #right>
-          <UButton
-            icon="i-lucide-download"
-            label="Download PDF"
-            size="lg"
-            class="max-lg:gap-0 max-lg:p-2"
-            :ui="{ label: 'max-lg:sr-only' }"
-            @click="handlePrint"
-          />
-        </template>
-      </UDashboardNavbar>
-
-      <div class="flex min-h-0 flex-1 print:block">
-        <UDashboardSidebar
-          v-model:open="sidebarOpen"
-          :default-size="272"
-          :min-size="272"
-          :max-size="272"
-          :menu="{ title: 'Resume templates', description: 'Choose a resume template.' }"
-          class="min-h-0 bg-default print:hidden"
-          :ui="{
-            body: 'gap-6 px-6 py-8',
-            footer: 'px-6 pb-8',
-            content: 'print:hidden',
-            overlay: 'print:hidden',
-          }"
-        >
-          <div>
-            <p class="mb-3 font-mono text-[10px] font-medium tracking-[1.6px] text-muted">
-              THE COLLECTION
-            </p>
-            <h1 class="text-[25px] leading-[1.2] font-[650] tracking-[-1px]">
-              Choose your view<span class="text-primary">.</span>
-            </h1>
-            <p class="mt-2.5 text-xs leading-[1.6] text-muted">
-              Same story. A different perspective.
-            </p>
-          </div>
-
-          <URadioGroup
-            v-model="selectedId"
-            :items="templateItems"
-            variant="card"
-            indicator="hidden"
-            aria-label="Choose a resume template"
-            :ui="{
-              fieldset: 'grid grid-cols-2 gap-4 lg:grid-cols-1',
-              item: 'p-2.5 has-data-[state=checked]:bg-primary-soft',
-              wrapper: 'items-stretch gap-0 text-left',
-              label: 'w-full',
-              description: 'mt-0.75 text-[11px]',
-            }"
-            @update:model-value="sidebarOpen = false"
+          </span>
+          <span
+            class="flex items-center justify-between gap-1 px-1 pt-2 pb-0.5 text-sm font-semibold"
           >
-            <template #label="{ item, modelValue }">
-              <span
-                class="flex h-25 justify-center overflow-hidden rounded-[3px] bg-elevated pt-2 lg:h-46.75 lg:pt-3"
-                aria-hidden="true"
-                inert
-              >
-                <span
-                  class="pointer-events-none block w-198.5 flex-[0_0_794px] zoom-[0.11] lg:zoom-[0.155] [&_.resume-page]:shadow-thumbnail"
-                >
-                  <component :is="item.component" />
-                </span>
-              </span>
-              <span class="mt-3 flex items-center justify-between text-[13px] font-semibold">
-                <span>{{ item.label }}</span>
-                <UIcon
-                  :name="modelValue === item.value ? 'i-lucide-circle-check' : 'i-lucide-circle'"
-                  class="size-5"
-                  :class="{ 'text-primary': modelValue === item.value }"
-                />
-              </span>
-            </template>
-          </URadioGroup>
-
-          <USeparator />
-          <div class="flex items-start gap-2.5 text-xs leading-[1.6]">
-            <UIcon name="i-lucide-file-check-2" class="size-5 text-primary" />
-            <p>
-              Made for paper.
-              <br />
-              <span class="text-[11px] text-muted">A4. Ready to share.</span>
-            </p>
-          </div>
-          <template #footer>
-            <UButton
-              to="https://sethyrung.dev"
-              label="sethyrung.dev"
-              trailing-icon="i-lucide-arrow-up-right"
-              color="neutral"
-              variant="link"
-              block
-              class="justify-between p-0 font-mono text-[11px]"
+            <span>{{ item.label }}</span>
+            <UIcon
+              :name="modelValue === item.value ? 'i-lucide-circle-check' : 'i-lucide-circle'"
+              class="size-5 shrink-0"
+              :class="modelValue === item.value ? 'text-primary' : 'text-muted'"
+              aria-hidden="true"
             />
-          </template>
-        </UDashboardSidebar>
+          </span>
+        </template>
+      </URadioGroup>
+    </DefineTemplatePicker>
 
-        <UDashboardPanel
-          id="preview"
-          role="main"
-          aria-label="Resume preview"
-          class="min-h-0 bg-elevated print:block"
-          :ui="{ body: 'block p-0 sm:p-0 print:overflow-visible' }"
+    <div class="min-h-dvh lg:grid lg:grid-cols-[minmax(0,1fr)_clamp(22rem,28vw,28rem)] print:block">
+      <main
+        ref="workspace"
+        aria-label="Resume preview"
+        class="min-w-0 px-3 pt-[calc(1rem+env(safe-area-inset-top))] pb-[calc(4.75rem+env(safe-area-inset-bottom))] sm:px-6 lg:pt-[calc(2rem+env(safe-area-inset-top))] lg:pb-8 print:p-0"
+      >
+        <div
+          ref="sheet"
+          class="print-area mx-auto w-[210mm] zoom-(--preview-scale) print:m-0 print:zoom-[1]"
+          :style="{ '--preview-scale': previewScale }"
         >
-          <template #header>
-            <UDashboardToolbar class="py-4 print:hidden" :ui="{ root: 'px-4 sm:px-8' }">
-              <template #left>
-                <div>
-                  <p class="mb-2 font-mono text-[10px] font-medium tracking-[1.6px] text-muted">
-                    SETHY RUNG / RESUME
-                  </p>
-                  <h2 class="text-xl font-semibold tracking-[-0.7px] sm:text-[23px]">
-                    {{ activeTemplate.name }}<span class="font-normal text-dimmed"> / Preview</span>
-                  </h2>
-                </div>
-              </template>
-              <template #right>
-                <span class="font-mono text-[10px] tracking-[0.7px] whitespace-nowrap text-muted">
-                  A4 <span class="mx-1.5">·</span> 2 PAGES
-                </span>
-              </template>
-            </UDashboardToolbar>
-          </template>
-          <template #body>
-            <div
-              id="main"
-              ref="workspace"
-              tabindex="-1"
-              class="px-4 pt-8 pb-6 min-[1600px]:pt-10 print:p-0"
+          <component :is="activeTemplate.component" />
+        </div>
+      </main>
+
+      <aside
+        aria-label="Resume tools"
+        class="contents lg:sticky lg:top-0 lg:flex lg:h-dvh lg:flex-col lg:border-s lg:border-default lg:bg-default print:hidden"
+      >
+        <div v-if="desktop" class="min-h-0 flex-1 overflow-y-auto p-5 xl:p-6">
+          <h2 class="mb-5 text-xl font-semibold text-highlighted">Templates</h2>
+          <ReuseTemplatePicker />
+        </div>
+
+        <div
+          class="fixed inset-x-0 bottom-0 z-10 border-t border-default bg-default px-2 pt-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))] sm:px-4 lg:static lg:px-5 lg:py-4 xl:px-6"
+        >
+          <div
+            class="mx-auto flex max-w-md items-center justify-between gap-1 sm:justify-center sm:gap-3 lg:justify-end"
+          >
+            <UDrawer
+              v-if="!desktop"
+              v-model:open="drawerOpen"
+              title="Templates"
+              :close="{ 'aria-label': 'Close templates', class: 'size-11 justify-center' }"
+              :content="drawerContent"
+              :handle="false"
+              :ui="{
+                overlay: 'z-20 bg-inverted/35 print:hidden',
+                content: 'z-20 max-h-[85dvh] rounded-t-2xl print:hidden',
+                container:
+                  'mx-auto max-w-lg px-4 pt-3 pb-[calc(1.25rem+env(safe-area-inset-bottom))]',
+                title: 'text-xl',
+              }"
             >
-              <div
-                class="m-auto w-fit print:m-0 print:w-auto"
-                :style="{ '--preview-scale': previewScale }"
-              >
-                <div
-                  ref="sheet"
-                  class="print-area w-[210mm] zoom-(--preview-scale,1) print:zoom-[1]"
-                >
-                  <component :is="activeTemplate.component" />
-                </div>
-              </div>
-              <footer
-                class="mx-auto mt-7 flex max-w-198.5 flex-wrap justify-between gap-4 text-[11px] text-muted print:hidden"
-              >
-                <span>Thoughtfully built. Simply presented.</span>
-                <span>© {{ new Date().getFullYear() }} Sethy Rung</span>
-              </footer>
-            </div>
-          </template>
-        </UDashboardPanel>
-      </div>
-    </UDashboardGroup>
+              <UButton
+                icon="i-lucide-layout-grid"
+                label="Templates"
+                color="neutral"
+                variant="ghost"
+                class="min-h-11 gap-1.5 px-2 max-[359px]:text-xs"
+              />
+              <template #body>
+                <ReuseTemplatePicker />
+              </template>
+            </UDrawer>
+
+            <UButton
+              icon="i-lucide-download"
+              label="Download PDF"
+              class="min-h-11 gap-1.5 px-2.5 max-[359px]:text-xs sm:px-3"
+              @click="handlePrint"
+            />
+          </div>
+        </div>
+
+        <div v-if="desktop" class="px-5 pb-4 xl:px-6">
+          <UButton
+            to="https://sethyrung.dev"
+            label="sethyrung.dev"
+            trailing-icon="i-lucide-arrow-up-right"
+            color="neutral"
+            variant="link"
+            class="px-0 text-muted"
+          />
+        </div>
+      </aside>
+    </div>
   </UApp>
 </template>
