@@ -1,6 +1,10 @@
 <script setup lang="ts">
 import { useVueToPrint } from "vue-to-print";
 
+interface InstallPromptEvent extends Event {
+  prompt(): Promise<{ outcome: "accepted" | "dismissed" }>;
+}
+
 const sheetRef = useTemplateRef<HTMLElement>("sheet");
 const workspaceRef = useTemplateRef<HTMLElement>("workspace");
 const { width } = useElementSize(workspaceRef);
@@ -44,6 +48,37 @@ function wrapDrawerTab(event: KeyboardEvent) {
 }
 
 const drawerContent = { onOpenAutoFocus: focusDrawerClose, onKeydown: wrapDrawerTab };
+
+const standalone = useMediaQuery("(display-mode: standalone)");
+const installed = ref(false);
+const installHelpOpen = ref(false);
+let installPrompt: InstallPromptEvent | undefined;
+
+useEventListener(window, "beforeinstallprompt", (event) => {
+  event.preventDefault();
+  installPrompt = event as InstallPromptEvent;
+});
+
+useEventListener(window, "appinstalled", () => {
+  installed.value = true;
+  installPrompt = undefined;
+});
+
+async function installApp() {
+  const prompt = installPrompt;
+  if (!prompt) {
+    installHelpOpen.value = true;
+    return;
+  }
+
+  installPrompt = undefined;
+  try {
+    const { outcome } = await prompt.prompt();
+    installed.value = outcome === "accepted";
+  } catch {
+    installHelpOpen.value = true;
+  }
+}
 
 const { handlePrint } = useVueToPrint({
   content: sheetRef as any,
@@ -153,6 +188,14 @@ const { handlePrint } = useVueToPrint({
             </UDrawer>
 
             <UButton
+              v-if="!standalone && !installed"
+              label="Install app"
+              color="neutral"
+              variant="ghost"
+              class="min-h-11 px-2 max-[359px]:text-xs"
+              @click="installApp"
+            />
+            <UButton
               icon="i-lucide-download"
               label="Download PDF"
               class="min-h-11 gap-1.5 px-2.5 max-[359px]:text-xs sm:px-3"
@@ -173,5 +216,22 @@ const { handlePrint } = useVueToPrint({
         </div>
       </aside>
     </div>
+
+    <UModal
+      v-model:open="installHelpOpen"
+      title="Install app"
+      description="Use your browser’s install option to add Resume Studio to your device."
+      :ui="{ overlay: 'z-30 bg-inverted/35 print:hidden', content: 'z-30 print:hidden' }"
+    >
+      <template #body>
+        <ul class="list-disc space-y-2 ps-5 text-sm">
+          <li>On iPhone or iPad, open Share and choose Add to Home Screen.</li>
+          <li>In Safari on Mac, choose File, then Add to Dock.</li>
+          <li>
+            In other browsers, look for Install app or Add to Home screen in the browser menu.
+          </li>
+        </ul>
+      </template>
+    </UModal>
   </UApp>
 </template>
